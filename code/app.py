@@ -4,7 +4,15 @@ from keras.models import load_model
 from keras.preprocessing import image
 from PIL import Image
 import os
+import pandas as pd
 from config import MODEL_DIR, IMG_HEIGHT, IMG_WIDTH
+import re
+
+def to_camel_case(text):
+    s = text.replace("_", " ").replace("-", " ")
+    s = s.title().replace(" ", " ")
+    #return s[0].lower() + s[1:] if s else ""
+    return s if s else ""
 
 def load_all_models(model_names):
     return {name: load_model(os.path.join(MODEL_DIR, f"{name}.h5")) for name in model_names}
@@ -36,13 +44,22 @@ def main():
         img_array = np.expand_dims(img_array, axis=0)
         model = models[selected_model]
         preds = model.predict(img_array)[0]
-        st.write(f"preds = {preds}")
+        #st.write(f"preds = {preds}")
         pred_idx = np.argmax(preds)
-        st.image(img, caption="Uploaded Image", use_column_width=True)
-        st.write(f"**Predicted Category:** {class_labels[pred_idx]}")
-        st.write("**Confidence Scores:**")
+        #st.image(img, caption="Uploaded Image", use_container_width =True)
+        st.subheader(f"**Prediction:**")
+        st.write(f"**Predicted Category:** {to_camel_case(class_labels[pred_idx])}")
+        st.write(f"**Uploaded Image:**")
+        st.image(img, width=200)
+        st.write("---")
+        st.write("**Confidence Scores for each of the Fish classes:**")
+        rows = []
         for i, score in enumerate(preds):
-            st.write(f"{class_labels[i]}: {score:.4f}")
+            #st.write(f"{class_labels[i]}: {score:.4f}")
+            rows.append([to_camel_case(class_labels[i]), f"{score:.4f}"])
+        
+        df = pd.DataFrame(rows, columns=["Fiash Spieces", "Score"])
+        st.dataframe(df, width=350)
 
 if __name__ == "__main__":
     main()
